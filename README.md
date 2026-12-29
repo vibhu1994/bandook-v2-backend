@@ -15,7 +15,7 @@ explaining what was built and why:
 | 4. Community packs & admin review | [docs/04-community-packs.md](docs/04-community-packs.md) | ✅ |
 | 5–6. Frontend | [bandook-v2-frontend](https://github.com/vibhu1994/bandook-v2-frontend) | ✅ |
 | Safety fixes | [docs/06-safety.md](docs/06-safety.md) | ✅ |
-| 7. Deploy (Render + Neon) | [docs/07-deploy.md](docs/07-deploy.md) | in progress |
+| 7. Deploy (Render + Neon) | [docs/07-deploy.md](docs/07-deploy.md) | ✅ live |
 
 ## Quick start
 
