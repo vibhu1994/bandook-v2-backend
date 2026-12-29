@@ -55,4 +55,16 @@ router.get('/api/packs/:slug', optionalAuth, async (req, res) => {
   res.json({ ...pack, coming_soon: pack.quote_count === 0, sample });
 });
 
+// Public info about the creator (the admin account) for the About page:
+// name, Strava avatar and profile link. Nothing private.
+router.get('/api/creator', async (req, res) => {
+  const { rows: [creator] } = await db.query(
+    `SELECT display_name, profile_photo_url, strava_athlete_id
+       FROM users WHERE is_admin ORDER BY id LIMIT 1`
+  );
+  res.json(creator
+    ? { ...creator, strava_url: `https://www.strava.com/athletes/${creator.strava_athlete_id}` }
+    : null);
+});
+
 module.exports = router;
