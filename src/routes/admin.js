@@ -27,14 +27,70 @@ router.get('/api/admin/packs', ...admin, async (req, res) => {
   res.json(rows);
 });
 
-// Full pack with all quotes, for reviewing. (Admins pass loadPackForEditor's
-// permission check even though they aren't the author.)
+// Official packs (Bollywood, Harry Potter, Dota 2), for the admin's
+// "Official packs" screen.
+router.get('/api/admin/official-packs', ...admin, async (req, res) => {
+  const { rows } = await db.query(
+    `SELECT p.id, p.slug, p.name, p.description, p.status, p.updated_at,
+            (SELECT COUNT(*) FROM quotes q WHERE q.pack_id = p.id)::int AS quote_count
+       FROM packs p WHERE p.is_official ORDER BY p.id`
+  );
+  res.json(rows);
+});
+
+// One pack with its quotes, for reviewing or editing. (Admins pass
+// loadPackForEditor's permission check even though they aren't the author.)
+// Bollywood has 12,799 quotes, too many to send at once, so this returns
+// one "page": ?offset=0&limit=100, with optional ?q=search text.
 router.get('/api/admin/packs/:id', ...admin, async (req, res) => {
   const pack = await packs.loadPackForEditor(req.params.id, req.user);
-  const { rows: quotes } = await db.query(
-    'SELECT id, text, source, attribution, year FROM quotes WHERE pack_id = $1 ORDER BY id', [pack.id]
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+  const q = (req.query.q || '').trim();
+
+  // ILIKE = case-insensitive LIKE; % matches any characters. COUNT(*) OVER ()
+  // returns the total number of matches on every row, so one query gives
+  // both the page and the total (for "showing 1-100 of 12,799").
+  const { rows } = await db.query(
+    `SELECT id, text, source, attribution, year, COUNT(*) OVER () AS total
+       FROM quotes
+      WHERE pack_id = $1
+        AND ($2 = '' OR text ILIKE '%' || $2 || '%' OR source ILIKE '%' || $2 || '%')
+      ORDER BY id
+      LIMIT $3 OFFSET $4`,
+    [pack.id, q, limit, offset]
   );
-  res.json({ ...pack, quotes });
+  res.json({
+    ...pack,
+    quotes: rows.map(({ total, ...quote }) => quote),
+    page: { offset, limit, total: rows[0] ? Number(rows[0].total) : 0, q },
+  });
+});
+
+// ---- Managing official packs (CSV uploads land here) ----
+
+router.put('/api/admin/packs/:id', ...admin, async (req, res) => {
+  const pack = await packs.loadPackForEditor(req.params.id, req.user);
+  res.json(await packs.adminUpdateOfficialPack(pack, req.user, req.body));
+});
+
+// { "quotes": [ ... ] }. The frontend reads the CSV and sends rows in
+// batches of up to 500 to this endpoint.
+router.post('/api/admin/packs/:id/quotes', ...admin, async (req, res) => {
+  const pack = await packs.loadPackForEditor(req.params.id, req.user);
+  res.json(await packs.adminAddQuotes(pack, req.user, req.body.quotes));
+});
+
+router.delete('/api/admin/packs/:id/quotes/:quoteId', ...admin, async (req, res) => {
+  const pack = await packs.loadPackForEditor(req.params.id, req.user);
+  await packs.adminDeleteQuote(pack, req.user, req.params.quoteId);
+  res.json({ success: true });
+});
+
+// Download any pack as CSV (backups, or editing in a spreadsheet).
+router.get('/api/admin/packs/:id/quotes.csv', ...admin, async (req, res) => {
+  const pack = await packs.loadPackForEditor(req.params.id, req.user);
+  res.attachment(`${pack.slug}.csv`).type('text/csv').send(await packs.exportCsv(pack.id));
 });
 
 // approve | reject | unpublish.  Body for reject/unpublish: { "note": "why" }

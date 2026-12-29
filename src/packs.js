@@ -61,6 +61,15 @@ function assertEditable(pack) {
   }
 }
 
+// Official packs (Bollywood, Harry Potter, Dota 2) have no author: only an
+// admin may change them, in any status.
+function assertAdminCanEditOfficial(pack, user) {
+  if (!user.is_admin) throw new HttpError(403, 'Admins only');
+  if (!pack.is_official) {
+    throw new HttpError(403, "Community packs are edited by their author; use reject/unpublish to request changes");
+  }
+}
+
 // Validate pack details coming from a form.
 function parsePackFields(body) {
   return {
@@ -129,6 +138,17 @@ async function deletePack(pack) {
 // errors, so pasting a list twice is harmless.
 async function addQuotes(pack, quotes) {
   assertEditable(pack);
+  return insertQuotes(pack, quotes, { maxTotal: LIMITS.MAX_QUOTES_PER_PACK });
+}
+
+// Admin adding quotes to an official pack (e.g. from a CSV upload). No
+// per-pack cap: Bollywood alone has 12,799.
+async function adminAddQuotes(pack, user, quotes) {
+  assertAdminCanEditOfficial(pack, user);
+  return insertQuotes(pack, quotes, { maxTotal: Infinity });
+}
+
+async function insertQuotes(pack, quotes, { maxTotal }) {
   if (!Array.isArray(quotes) || quotes.length === 0) throw new HttpError(400, 'No quotes given');
   if (quotes.length > LIMITS.MAX_QUOTES_PER_REQUEST) {
     throw new HttpError(400, `At most ${LIMITS.MAX_QUOTES_PER_REQUEST} quotes per upload`);
@@ -148,8 +168,8 @@ async function addQuotes(pack, quotes) {
     }
   });
 
-  if (pack.quote_count + clean.length > LIMITS.MAX_QUOTES_PER_PACK) {
-    throw new HttpError(400, `A pack can have at most ${LIMITS.MAX_QUOTES_PER_PACK} quotes`);
+  if (pack.quote_count + clean.length > maxTotal) {
+    throw new HttpError(400, `A pack can have at most ${maxTotal} quotes`);
   }
 
   // Same bulk-insert technique as the seed script (Step 1).
@@ -168,6 +188,46 @@ async function deleteQuote(pack, quoteId) {
   assertEditable(pack);
   const { rowCount } = await db.query('DELETE FROM quotes WHERE id = $1 AND pack_id = $2', [quoteId, pack.id]);
   if (!rowCount) throw new HttpError(404, 'Quote not found in this pack');
+}
+
+async function adminUpdateOfficialPack(pack, user, body) {
+  assertAdminCanEditOfficial(pack, user);
+  const f = parsePackFields({ ...pack, ...body });
+  const { rows: [updated] } = await db.query(
+    `UPDATE packs SET name = $2, description = $3, activity_description = $4,
+                      source_label = $5, updated_at = now()
+      WHERE id = $1 RETURNING *`,
+    [pack.id, f.name, f.description, f.activity_description, f.source_label]
+  );
+  return updated;
+}
+
+async function adminDeleteQuote(pack, user, quoteId) {
+  assertAdminCanEditOfficial(pack, user);
+  const { rowCount } = await db.query('DELETE FROM quotes WHERE id = $1 AND pack_id = $2', [quoteId, pack.id]);
+  if (!rowCount) throw new HttpError(404, 'Quote not found in this pack');
+}
+
+// ---------------------------------------------------------------------
+// CSV export
+// ---------------------------------------------------------------------
+// CSV rules: fields are separated by commas; a field containing a comma,
+// a double quote or a line break is wrapped in double quotes, and any double
+// quote inside it is doubled ("" ). Same format the uploader reads.
+function csvField(value) {
+  const s = value === null || value === undefined ? '' : String(value);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+async function exportCsv(packId) {
+  const { rows } = await db.query(
+    'SELECT text, source, attribution, year FROM quotes WHERE pack_id = $1 ORDER BY id', [packId]
+  );
+  const lines = ['text,source,attribution,year',
+    ...rows.map(q => [q.text, q.source, q.attribution, q.year].map(csvField).join(','))];
+  // The leading \uFEFF ("byte order mark") tells Excel the file is UTF-8, so
+  // Hindi or accented text opens correctly instead of as garbage symbols.
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
 // ---------------------------------------------------------------------
@@ -236,4 +296,5 @@ async function transition(pack, action, user, { note } = {}) {
 module.exports = {
   LIMITS, TRANSITIONS, loadPackForEditor, createPack, updatePack, deletePack,
   addQuotes, deleteQuote, transition,
+  adminAddQuotes, adminUpdateOfficialPack, adminDeleteQuote, exportCsv,
 };

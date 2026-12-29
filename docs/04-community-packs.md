@@ -131,6 +131,53 @@ activities before submitting. Nobody else can use it until it's approved.
 | `POST /api/admin/packs/:id/unpublish` | Take down, `{note}` required |
 | `GET /api/admin/stats` | Users, connected users, pending packs, renames |
 
+## Official packs and CSV upload (admin)
+
+Harry Potter and Dota 2 start empty ("coming soon"). As admin you fill them
+from the website:
+
+- **Admin → Official packs**: edit an official pack's name, descriptions
+  and source label, browse or search its quotes, delete single quotes.
+- **CSV upload**: download the template (`text,source,attribution,year`),
+  fill it in Excel or Google Sheets, and upload it. The *frontend* reads the
+  file and sends the rows to `POST /api/admin/packs/:id/quotes` in batches of
+  500. Community authors get the same uploader for their own packs, through
+  their own endpoint.
+- **CSV download** of any pack: `GET /api/admin/packs/:id/quotes.csv`
+  (authors: `/api/my/packs/:id/quotes.csv`).
+
+**Why the download matters:** quotes added on the website live only in the
+database, not in the repo's seed files. Download a CSV now and then as a
+backup.
+
+**CSV format details** (handled for you, but good to know):
+- A field containing a comma, a double quote or a line break is wrapped in
+  double quotes, and quotes inside it are doubled:
+  `"He said ""Always"", and meant it"`.
+- Downloads start with an invisible byte order mark so Excel opens Hindi
+  text correctly. The uploader ignores it.
+
+**Paging through big packs:** Bollywood has 12,799 quotes, too many to send
+to a browser at once. `GET /api/admin/packs/:id?offset=0&limit=100&q=mogambo`
+returns one page plus the total. `COUNT(*) OVER ()` gets the total in the same
+query as the page.
+
+**One behaviour change in `db-setup`:** official packs are now created only
+if missing. Re-running setup no longer overwrites their name or description,
+so your edits on the website are safe. `packs.json` is just the starting point
+for a fresh database.
+
+| Method & path (admin) | What it does |
+|---|---|
+| `GET /api/admin/official-packs` | List official packs with counts |
+| `PUT /api/admin/packs/:id` | Edit an official pack's details |
+| `POST /api/admin/packs/:id/quotes` | Add quotes to an official pack (CSV batches) |
+| `DELETE /api/admin/packs/:id/quotes/:quoteId` | Remove a quote from an official pack |
+| `GET /api/admin/packs/:id/quotes.csv` | Download any pack as CSV |
+
+Admins can't edit a *community* pack's quotes directly. That stays the
+author's job, and you use reject or unpublish with a note to ask for changes.
+
 ## How it was tested
 
 Two test accounts, "Asha" (an ordinary user) and the admin, went through the

@@ -44,26 +44,24 @@ async function main() {
     await client.query('BEGIN');
 
     for (const p of packs) {
-      // "Upsert" = insert, or update if a pack with this slug already exists.
-      // ON CONFLICT (slug) works because slug has a UNIQUE constraint.
-      // RETURNING id hands back the pack's id so we can attach quotes to it.
-      const { rows } = await client.query(
+      // Create the pack only if no pack with this slug exists yet
+      // (ON CONFLICT (slug) DO NOTHING works because slug is UNIQUE).
+      // Existing packs are left alone on purpose: once a pack exists, the
+      // admin edits its name/description on the website, and re-running
+      // setup must not undo those edits. packs.json is only the STARTING
+      // point for a fresh database.
+      await client.query(
         `INSERT INTO packs (slug, name, description, activity_description, source_label,
                             is_official, status)
          VALUES ($1, $2, $3, $4, $5, TRUE, 'approved')
-         ON CONFLICT (slug) DO UPDATE SET
-           name                 = EXCLUDED.name,
-           description          = EXCLUDED.description,
-           activity_description = EXCLUDED.activity_description,
-           source_label         = EXCLUDED.source_label,
-           updated_at           = now()
-         RETURNING id`,
+         ON CONFLICT (slug) DO NOTHING`,
         [p.slug, p.name, p.description, p.activity_description, p.source_label]
       );
+      const { rows } = await client.query('SELECT id FROM packs WHERE slug = $1', [p.slug]);
       const packId = rows[0].id;
 
       if (!p.quotes_file) {
-        console.log(`[setup] pack "${p.slug}" (id ${packId}): no quotes yet, shown as "coming soon"`);
+        console.log(`[setup] pack "${p.slug}" (id ${packId}): no seed file; add quotes on the website (Admin > Official packs)`);
         continue;
       }
 

@@ -61,6 +61,12 @@ router.delete('/api/my/packs/:id/quotes/:quoteId', requireAuth, async (req, res)
   res.json({ success: true });
 });
 
+// Download my pack as CSV (same format as the upload template).
+router.get('/api/my/packs/:id/quotes.csv', requireAuth, async (req, res) => {
+  const pack = await packs.loadPackForEditor(req.params.id, req.user);
+  res.attachment(`${pack.slug}.csv`).type('text/csv').send(await packs.exportCsv(pack.id));
+});
+
 // Status changes by the author.
 router.post('/api/my/packs/:id/submit', requireAuth, async (req, res) => {
   const pack = await packs.loadPackForEditor(req.params.id, req.user);
