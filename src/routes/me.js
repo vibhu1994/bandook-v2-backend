@@ -8,6 +8,7 @@ const strava = require('../strava');
 const { requireAuth } = require('../auth');
 const { clearTokens } = require('../tokens');
 const { decrypt } = require('../crypto');
+const { deleteUser } = require('../users');
 
 const router = express.Router();
 
@@ -30,6 +31,19 @@ router.post('/api/me/disconnect', requireAuth, async (req, res) => {
     }
   }
   await clearTokens(req.user.id);
+  res.json({ success: true });
+});
+
+// Delete my account: revoke Strava access, then remove everything Bandook
+// stores about me (see deleteUser in src/users.js).
+router.delete('/api/me', requireAuth, async (req, res) => {
+  const { rows } = await db.query('SELECT strava_refresh_token FROM users WHERE id = $1', [req.user.id]);
+  const refresh = rows[0]?.strava_refresh_token;
+  if (refresh) {
+    try { await strava.revokeToken(decrypt(refresh)); }
+    catch (err) { console.error(`[AUTH] revoke failed for user ${req.user.id}:`, err.message); }
+  }
+  await deleteUser(req.user.id);
   res.json({ success: true });
 });
 

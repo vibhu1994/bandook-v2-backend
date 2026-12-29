@@ -35,7 +35,8 @@ giving A your password". The flow, as implemented in `src/routes/auth.js`:
 
 3. The backend checks:
    - state matches the cookie?       (proves the login was started by you)
-   - you granted read_all AND write? (you can untick boxes on Strava's screen)
+   - you granted read AND write?     (you can untick boxes on Strava's screen)
+     (Bandook asks for activity:read, not read_all; see docs/06-safety.md)
    then swaps the one-time code for tokens + your profile (POST /oauth/token),
    and creates or updates your user row.
 

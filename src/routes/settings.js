@@ -7,14 +7,16 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../auth');
 const { HttpError } = require('../errors');
-const { pickQuote, buildDescriptionBlock } = require('../renamer');
+const { pickQuote, buildDescriptionBlock, descriptionTextFor } = require('../renamer');
+
+const { limit, MINUTE } = require('../rateLimit');
 
 const router = express.Router();
 const MAX_DESCRIPTION_LENGTH = 500;
 
 async function loadSettings(userId) {
   const { rows: [s] } = await db.query(
-    `SELECT auto_rename, custom_description, max_title_length,
+    `SELECT auto_rename, custom_description, max_title_length, description_mode,
             ARRAY(SELECT pack_id FROM user_packs WHERE user_id = $1 ORDER BY pack_id) AS pack_ids
        FROM user_settings WHERE user_id = $1`,
     [userId]
@@ -30,7 +32,7 @@ router.get('/api/settings', requireAuth, async (req, res) => {
 // Validation lives HERE, on the server, even though the frontend will also
 // check: anyone can send requests to the API directly, skipping the frontend.
 router.put('/api/settings', requireAuth, async (req, res) => {
-  const { auto_rename, custom_description, max_title_length } = req.body;
+  const { auto_rename, custom_description, max_title_length, description_mode } = req.body;
   const updates = {};
 
   if (auto_rename !== undefined) {
@@ -52,6 +54,13 @@ router.put('/api/settings', requireAuth, async (req, res) => {
       throw new HttpError(400, 'max_title_length must be a whole number between 20 and 1000');
     }
     updates.max_title_length = max_title_length;
+  }
+
+  if (description_mode !== undefined) {
+    if (!['full', 'credit', 'none'].includes(description_mode)) {
+      throw new HttpError(400, 'description_mode must be full, credit or none');
+    }
+    updates.description_mode = description_mode;
   }
 
   const columns = Object.keys(updates);
@@ -108,13 +117,13 @@ router.put('/api/settings/packs', requireAuth, async (req, res) => {
 
 // "What would my next title look like?" Picks a quote WITHOUT renaming
 // anything, so users can try settings out.
-router.get('/api/settings/preview', requireAuth, async (req, res) => {
+router.get('/api/settings/preview', requireAuth, limit('preview', 60, MINUTE), async (req, res) => {
   const s = await loadSettings(req.user.id);
   const quote = await pickQuote(req.user.id, s.max_title_length);
   if (!quote) throw new HttpError(409, 'No quotes match your settings', 'NO_QUOTES');
   res.json({
     name: quote.text,
-    description: buildDescriptionBlock(quote, s.custom_description ?? quote.activity_description),
+    description: s.description_mode === 'none' ? null : buildDescriptionBlock(quote, descriptionTextFor(s, quote)),
     pack: quote.pack_name,
   });
 });

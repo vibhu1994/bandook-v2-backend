@@ -10,11 +10,18 @@ const { requireAuth } = require('../auth');
 const { getAccessToken } = require('../tokens');
 const { HttpError } = require('../errors');
 const { isDefaultName, renameActivity, sweepUser, sweepAllUsers } = require('../renamer');
+const { limit, MINUTE } = require('../rateLimit');
+
+// Limits per user. Each of these calls Strava, and all users share one
+// Strava budget, so no single person can use it all up.
+const listLimit = limit('activities', 30, 10 * MINUTE);
+const renameLimit = limit('rename', 20, 10 * MINUTE);
+const sweepLimit = limit('sweep', 3, 60 * MINUTE);
 
 const router = express.Router();
 
 // Recent activities straight from Strava, using THIS user's tokens.
-router.get('/api/activities', requireAuth, async (req, res) => {
+router.get('/api/activities', requireAuth, listLimit, async (req, res) => {
   const token = await getAccessToken(req.user.id);
   const activities = await strava.api(token, 'GET', '/athlete/activities', { query: { per_page: 30 } });
 
@@ -32,13 +39,13 @@ router.get('/api/activities', requireAuth, async (req, res) => {
 });
 
 // Rename one activity now (manual: works even if it already has a custom name).
-router.post('/api/activities/:id/rename', requireAuth, async (req, res) => {
+router.post('/api/activities/:id/rename', requireAuth, renameLimit, async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) throw new HttpError(400, 'Invalid activity id');
   res.json(await renameActivity(req.user.id, req.params.id, 'manual'));
 });
 
 // "Rename my recent default-named activities" (v1's "Auto Rename" button).
-router.post('/api/rename/sweep', requireAuth, async (req, res) => {
+router.post('/api/rename/sweep', requireAuth, sweepLimit, async (req, res) => {
   const results = await sweepUser(req.user.id, 'manual', { sinceHours: 24 * 14 });
   res.json({ renamed: results.filter(r => r.renamed), skipped: results.filter(r => !r.renamed) });
 });

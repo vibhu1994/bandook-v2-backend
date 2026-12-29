@@ -18,10 +18,14 @@ const { HttpError } = require('./errors');
 const OAUTH_BASE = 'https://www.strava.com/oauth';
 
 // Scopes = permissions we ask the athlete for on Strava's consent screen.
-//   activity:read_all : see their activities, including "Only You" ones
-//                       (plain activity:read would skip private activities)
-//   activity:write    : rename activities (the whole point of Bandook)
-const REQUIRED_SCOPES = ['activity:read_all', 'activity:write'];
+// Ask for the LEAST that does the job:
+//   activity:read  : activities visible to Everyone/Followers. It does NOT
+//                    include "Only You" activities or the hidden parts of
+//                    routes inside privacy zones (which can reveal where
+//                    someone lives). Bandook never needs those.
+//   activity:write : rename activities (the whole point of Bandook)
+// Trade-off: "Only You" activities can't be renamed.
+const REQUIRED_SCOPES = ['activity:read', 'activity:write'];
 
 // Build the Strava consent-screen URL we redirect the browser to.
 function authorizeUrl(state) {
@@ -40,7 +44,9 @@ function authorizeUrl(state) {
 // boxes on the consent screen, so we must check rather than assume.
 function hasRequiredScopes(grantedScopeString) {
   const granted = new Set((grantedScopeString || '').split(','));
-  return REQUIRED_SCOPES.every(s => granted.has(s));
+  // activity:read_all is a superset of activity:read (older logins have it).
+  const canRead = granted.has('activity:read') || granted.has('activity:read_all');
+  return canRead && granted.has('activity:write');
 }
 
 // POST to an OAuth endpoint with form-encoded fields, return parsed JSON.

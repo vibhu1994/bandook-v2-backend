@@ -14,6 +14,7 @@ explaining what was built and why:
 | 3. Packs, settings & renaming | [docs/03-renaming.md](docs/03-renaming.md) | ✅ |
 | 4. Community packs & admin review | [docs/04-community-packs.md](docs/04-community-packs.md) | ✅ |
 | 5–6. Frontend | [bandook-v2-frontend](https://github.com/vibhu1994/bandook-v2-frontend) | ✅ |
+| Safety fixes | [docs/06-safety.md](docs/06-safety.md) | ✅ |
 | 7. Deploy (Render + Neon) | [docs/07-deploy.md](docs/07-deploy.md) | in progress |
 
 ## Quick start
@@ -52,6 +53,8 @@ src/
   renamer.js              picks quotes, renames activities, sweeps
   packs.js                community pack rules + status state machine
   validate.js             cleaning/checking user input
+  rateLimit.js            per-user / per-IP request limits
+  migrate.js              applies schema.sql at startup
   routes/                 HTTP endpoints
 public/dev.html           temporary test page
 docs/                     step-by-step explanations

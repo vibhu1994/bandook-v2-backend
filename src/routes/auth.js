@@ -32,7 +32,10 @@ const strava = require('../strava');
 const { upsertFromStrava } = require('../users');
 const { createSessionToken } = require('../auth');
 
+const { limit, MINUTE } = require('../rateLimit');
+
 const router = express.Router();
+const loginLimit = limit('login', 20, 10 * MINUTE, req => `ip:${req.ip}`);
 
 const STATE_COOKIE = 'bandook_oauth_state';
 
@@ -45,7 +48,7 @@ function backToFrontend(res, params) {
 }
 
 // Step 1
-router.get('/auth/strava/login', (req, res) => {
+router.get('/auth/strava/login', loginLimit, (req, res) => {
   const state = crypto.randomBytes(16).toString('hex');
   res.cookie(STATE_COOKIE, state, {
     httpOnly: true,                // page JavaScript can't read it
@@ -57,7 +60,7 @@ router.get('/auth/strava/login', (req, res) => {
 });
 
 // Steps 3 and 4
-router.get('/auth/strava/callback', async (req, res) => {
+router.get('/auth/strava/callback', loginLimit, async (req, res) => {
   const { code, state, scope, error } = req.query;
   const expectedState = req.cookies[STATE_COOKIE];
   res.clearCookie(STATE_COOKIE);

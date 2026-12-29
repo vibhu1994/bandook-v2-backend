@@ -63,4 +63,26 @@ async function upsertFromStrava(stravaResponse) {
   }
 }
 
-module.exports = { upsertFromStrava };
+// Delete a user and everything about them:
+//   * user_settings, user_packs, rename_log -> removed automatically
+//     (ON DELETE CASCADE in schema.sql)
+//   * their unpublished packs (draft/pending/rejected) -> deleted here
+//   * their PUBLISHED packs stay in the store for others, but lose the
+//     author link (ON DELETE SET NULL) and show "by a former user"
+async function deleteUser(userId) {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`DELETE FROM packs WHERE created_by = $1 AND status <> 'approved'`, [userId]);
+    await client.query('DELETE FROM users WHERE id = $1', [userId]);
+    await client.query('COMMIT');
+    console.log(`[USER] deleted user ${userId} and their data`);
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { upsertFromStrava, deleteUser };

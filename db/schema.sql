@@ -216,3 +216,10 @@ CREATE INDEX IF NOT EXISTS rename_log_user_time_idx ON rename_log (user_id, crea
 -- description, so a later re-rename can swap out ONLY that block and keep
 -- whatever the athlete wrote themselves. (v1 overwrote the whole description.)
 ALTER TABLE rename_log ADD COLUMN IF NOT EXISTS description_block TEXT;
+
+-- Safety fixes: how much of the activity description Bandook writes.
+--   full   = quote credit + description text (pack's or the user's own)
+--   credit = only the quote credit line, e.g. "— Sholay (1975)"
+--   none   = don't touch the description at all, only the title
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS description_mode TEXT NOT NULL DEFAULT 'full'
+    CHECK (description_mode IN ('full', 'credit', 'none'));

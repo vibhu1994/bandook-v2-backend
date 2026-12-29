@@ -67,8 +67,18 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong on our side' });
 });
 
-app.listen(config.PORT, '0.0.0.0', () => {
-  console.log(`[SERVER] Listening on port ${config.PORT}`);
-  console.log(`[SERVER] Public URL: ${config.BACKEND_URL}`);
-  console.log(`[SERVER] Strava callback domain must be: ${new URL(config.BACKEND_URL).hostname}`);
-});
+// Bring the database up to date (new tables/columns), THEN start serving.
+// If the database can't be reached, crash loudly instead of half-working.
+require('./migrate').applySchema()
+  .then(() => {
+    console.log('[SERVER] database schema is up to date');
+    app.listen(config.PORT, '0.0.0.0', () => {
+      console.log(`[SERVER] Listening on port ${config.PORT}`);
+      console.log(`[SERVER] Public URL: ${config.BACKEND_URL}`);
+      console.log(`[SERVER] Strava callback domain must be: ${new URL(config.BACKEND_URL).hostname}`);
+    });
+  })
+  .catch(err => {
+    console.error('[SERVER] could not prepare the database:', err.message);
+    process.exit(1);
+  });

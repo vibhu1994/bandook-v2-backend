@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const pool = require('../src/db');
+const { applySchema } = require('../src/migrate');
 
 const SEED_DIR = path.join(__dirname, '..', 'db', 'seed');
 
@@ -32,8 +33,7 @@ async function main() {
 
     // 1. Create tables. The whole schema.sql file is sent as one string;
     //    Postgres runs the statements one after another.
-    const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf-8');
-    await client.query(schema);
+    await applySchema(client);
     console.log('[setup] schema applied');
 
     // 2. Load official packs inside a TRANSACTION.
