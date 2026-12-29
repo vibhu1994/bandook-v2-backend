@@ -39,9 +39,26 @@ async function requireAuth(req, res, next) {
   const match = header.match(/^Bearer (.+)$/);
   if (!match) throw new HttpError(401, 'Please log in', 'NOT_LOGGED_IN');
 
+  req.user = await loadUserFromToken(match[1]);
+  next();
+}
+
+// Like requireAuth, but logged-out visitors are allowed through too
+// (req.user is then null). Used by pages anyone can see, such as the pack
+// store, that show a little extra when you're logged in.
+async function optionalAuth(req, res, next) {
+  const match = (req.get('Authorization') || '').match(/^Bearer (.+)$/);
+  req.user = null;
+  if (match) {
+    try { req.user = await loadUserFromToken(match[1]); } catch { /* treat as logged out */ }
+  }
+  next();
+}
+
+async function loadUserFromToken(token) {
   let payload;
   try {
-    payload = jwt.verify(match[1], JWT_SECRET);   // checks signature AND expiry
+    payload = jwt.verify(token, JWT_SECRET);   // checks signature AND expiry
   } catch {
     throw new HttpError(401, 'Your session has expired, please log in again', 'NOT_LOGGED_IN');
   }
@@ -55,9 +72,7 @@ async function requireAuth(req, res, next) {
     [payload.sub]
   );
   if (!rows[0]) throw new HttpError(401, 'Account not found', 'NOT_LOGGED_IN');
-
-  req.user = rows[0];
-  next();
+  return rows[0];
 }
 
 // Use AFTER requireAuth:  router.post('/api/admin/...', requireAuth, requireAdmin, handler)
@@ -66,4 +81,4 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { createSessionToken, requireAuth, requireAdmin };
+module.exports = { createSessionToken, requireAuth, optionalAuth, requireAdmin };

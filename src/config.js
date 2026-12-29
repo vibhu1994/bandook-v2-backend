@@ -58,6 +58,19 @@ module.exports = {
   // database (see src/crypto.js). Generate both secrets with: npm run secrets
   TOKEN_ENCRYPTION_KEY: required('TOKEN_ENCRYPTION_KEY'),
 
+  // Webhook settings (Step 3). The verify token is any random string you
+  // choose; Strava echoes it back when the subscription is created, proving
+  // the request really came from our own setup. Optional while developing.
+  STRAVA_WEBHOOK_VERIFY_TOKEN: process.env.STRAVA_WEBHOOK_VERIFY_TOKEN || null,
+  // If set, webhook events for any other subscription id are ignored.
+  STRAVA_WEBHOOK_SUBSCRIPTION_ID: process.env.STRAVA_WEBHOOK_SUBSCRIPTION_ID
+    ? Number(process.env.STRAVA_WEBHOOK_SUBSCRIPTION_ID)
+    : null,
+
+  // Password for /internal/* endpoints that a scheduled job calls (the hourly
+  // catch-up sweep, Step 7). If unset, those endpoints are disabled.
+  INTERNAL_SECRET: process.env.INTERNAL_SECRET || null,
+
   // Your Strava athlete id. Whoever logs in with this id becomes admin.
   ADMIN_STRAVA_ATHLETE_ID: process.env.ADMIN_STRAVA_ATHLETE_ID
     ? Number(process.env.ADMIN_STRAVA_ATHLETE_ID)

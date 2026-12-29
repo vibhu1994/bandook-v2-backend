@@ -37,6 +37,10 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.use(require('./routes/auth'));
 app.use(require('./routes/me'));
+app.use(require('./routes/activities'));
+app.use(require('./routes/packs'));
+app.use(require('./routes/settings'));
+app.use(require('./routes/webhook'));
 
 // Temporary test page until the real frontend exists (Step 5). Never served
 // in production.

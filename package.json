@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "secrets": "node scripts/generate-secrets.js",
+    "webhook": "node scripts/webhook.js",
     "db:setup": "node scripts/db-setup.js",
     "db:check": "node scripts/db-check.js"
   },

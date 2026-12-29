@@ -26,6 +26,16 @@
     <button onclick="call('GET', '/api/me')">Who am I?</button>
     <button onclick="call('GET', '/api/activities')">My activities</button>
     <button onclick="call('POST', '/api/me/disconnect')">Disconnect Strava</button>
+  </div>
+  <h3>Step 3: packs, settings, renaming</h3>
+  <div>
+    <button onclick="call('GET', '/api/packs')">Packs</button>
+    <button onclick="call('GET', '/api/settings')">My settings</button>
+    <button onclick="call('GET', '/api/settings/preview')">Preview a title</button>
+    <button onclick="setMaxLen()">Set max title length</button>
+    <button onclick="renameLatest()">Rename my latest activity</button>
+    <button onclick="call('POST', '/api/rename/sweep')">Rename all default-named (last 14 days)</button>
+    <button onclick="call('GET', '/api/renames')">Rename history</button>
     <button onclick="logout()">Log out</button>
   </div>
   <pre id="out">Click a button.</pre>
@@ -47,13 +57,29 @@
     showStatus();
 
     // 2. Call the API with the token in the Authorization header.
-    async function call(method, path) {
+    const authHeader = () => ({ Authorization: 'Bearer ' + (localStorage.getItem('bandook_token') || '') });
+
+    async function call(method, path, body) {
       out.textContent = 'Loading...';
       const res = await fetch(path, {
         method,
-        headers: { Authorization: 'Bearer ' + (localStorage.getItem('bandook_token') || '') },
+        headers: { ...authHeader(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
       });
       out.textContent = res.status + '\n' + JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function setMaxLen() {
+      const n = Number(prompt('Maximum title length (20-1000)?', '120'));
+      if (n) call('PUT', '/api/settings', { max_title_length: n });
+    }
+
+    async function renameLatest() {
+      const res = await fetch('/api/activities', { headers: authHeader() });
+      const list = await res.json();
+      if (!res.ok || !list.length) { out.textContent = JSON.stringify(list, null, 2); return; }
+      if (!confirm('Rename "' + list[0].name + '" on Strava?')) return;
+      call('POST', '/api/activities/' + list[0].id + '/rename');
     }
 
     // 3. Logging out = forgetting the token. (It still exists until it

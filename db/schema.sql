@@ -202,3 +202,17 @@ CREATE TABLE IF NOT EXISTS rename_log (
 
 -- "Show this user's latest renames" -> look up by user, newest first.
 CREATE INDEX IF NOT EXISTS rename_log_user_time_idx ON rename_log (user_id, created_at DESC);
+
+
+-- =====================================================================
+-- Changes added after the first version of this file
+-- =====================================================================
+-- "CREATE TABLE IF NOT EXISTS" never changes a table that already exists, so
+-- new columns are added here with "ADD COLUMN IF NOT EXISTS". That's safe to
+-- run any number of times: on a fresh database or on one that already has
+-- users. This is the simplest form of a "migration".
+
+-- Step 3: remember the exact text block Bandook added to each activity's
+-- description, so a later re-rename can swap out ONLY that block and keep
+-- whatever the athlete wrote themselves. (v1 overwrote the whole description.)
+ALTER TABLE rename_log ADD COLUMN IF NOT EXISTS description_block TEXT;

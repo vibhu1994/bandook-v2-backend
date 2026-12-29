@@ -114,6 +114,8 @@ async function api(accessToken, method, path, { query, body } = {}) {
 
   if (res.status === 429) throw new HttpError(503, 'Strava rate limit reached, try again in a few minutes', 'STRAVA_RATE_LIMIT');
   if (res.status === 401) throw new HttpError(401, 'Strava rejected the token; please reconnect', 'STRAVA_NOT_CONNECTED');
+  // 403/404: the activity doesn't exist, or belongs to someone else.
+  if (res.status === 403 || res.status === 404) throw new HttpError(404, 'Activity not found on your Strava account');
   if (!res.ok) throw new HttpError(502, `Strava error ${res.status}: ${await res.text()}`);
   return res.json();
 }
