@@ -23,6 +23,8 @@ const PORT = Number(process.env.PORT) || 5000;
 //     forwarded port a public-ish address built from these two variables.
 function detectBackendUrl() {
   if (process.env.BACKEND_URL) return process.env.BACKEND_URL.replace(/\/$/, '');
+  // Render sets this automatically to the service's public address.
+  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '');
   const { CODESPACE_NAME, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN } = process.env;
   if (CODESPACE_NAME && GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN) {
     return `https://${CODESPACE_NAME}-${PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`;
