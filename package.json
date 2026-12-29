@@ -1,0 +1,19 @@
+{
+  "name": "bandook-v2-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bandook v2 API: renames Strava activities with quotes from themed packs.",
+  "main": "src/server.js",
+  "scripts": {
+    "db:setup": "node scripts/db-setup.js",
+    "db:check": "node scripts/db-check.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  }
+}

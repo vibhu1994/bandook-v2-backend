@@ -1,0 +1,4 @@
+node_modules/
+.env
+# Belt and braces: never commit token dumps like v1's tokens.json
+tokens*.json
