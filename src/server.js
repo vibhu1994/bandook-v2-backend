@@ -41,6 +41,8 @@ app.use(require('./routes/activities'));
 app.use(require('./routes/packs'));
 app.use(require('./routes/settings'));
 app.use(require('./routes/webhook'));
+app.use(require('./routes/my-packs'));
+app.use(require('./routes/admin'));
 
 // Temporary test page until the real frontend exists (Step 5). Never served
 // in production.

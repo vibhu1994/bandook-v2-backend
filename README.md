@@ -12,8 +12,8 @@ explaining what was built and why:
 | 1. Database | [docs/01-database.md](docs/01-database.md) | ✅ |
 | 2. Strava login & per-user tokens | [docs/02-login.md](docs/02-login.md) | ✅ |
 | 3. Packs, settings & renaming | [docs/03-renaming.md](docs/03-renaming.md) | ✅ |
-| 4. Community packs & admin review | — | next |
-| 5–6. Frontend (separate repo) | — | |
+| 4. Community packs & admin review | [docs/04-community-packs.md](docs/04-community-packs.md) | ✅ |
+| 5–6. Frontend (separate repo) | — | next |
 | 7. Deploy (Render + Neon) | — | |
 
 ## Quick start
@@ -50,6 +50,8 @@ src/
   crypto.js               token encryption
   users.js                create/update user at login
   renamer.js              picks quotes, renames activities, sweeps
+  packs.js                community pack rules + status state machine
+  validate.js             cleaning/checking user input
   routes/                 HTTP endpoints
 public/dev.html           temporary test page
 docs/                     step-by-step explanations
