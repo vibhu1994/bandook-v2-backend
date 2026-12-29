@@ -10,8 +10,8 @@ explaining what was built and why:
 | Step | Doc | Status |
 |---|---|---|
 | 1. Database | [docs/01-database.md](docs/01-database.md) | ✅ |
-| 2. Strava login & per-user tokens | — | next |
-| 3. Packs, settings & renaming | — | |
+| 2. Strava login & per-user tokens | [docs/02-login.md](docs/02-login.md) | ✅ |
+| 3. Packs, settings & renaming | — | next |
 | 4. Community packs & admin review | — | |
 | 5–6. Frontend (separate repo) | — | |
 | 7. Deploy (Render + Neon) | — | |
@@ -23,6 +23,8 @@ npm install
 cp .env.example .env        # then paste your Neon DATABASE_URL into .env
 npm run db:setup            # create tables + load packs
 npm run db:check            # confirm it worked
+npm run secrets             # paste the two lines into .env
+npm run dev                 # start the server (restarts on file changes)
 ```
 
 ## Layout
@@ -37,6 +39,15 @@ scripts/
   db-check.js             sanity check
   convert-v1-dialogues.js one-off v1 -> v2 quote conversion
 src/
+  server.js               entry point: wires routes together
+  config.js               all settings, read from .env
   db.js                   shared database connection
+  auth.js                 session tokens + requireAuth/requireAdmin
+  tokens.js               per-user Strava tokens (load/refresh)
+  strava.js               all calls to Strava
+  crypto.js               token encryption
+  users.js                create/update user at login
+  routes/                 HTTP endpoints
+public/dev.html           temporary test page
 docs/                     step-by-step explanations
 ```

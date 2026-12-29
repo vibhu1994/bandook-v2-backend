@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!--
+  Temporary test page for Step 2. It's deliberately plain: it exists only to
+  prove login and per-user tokens work before the real frontend (Step 5).
+  The real frontend will do exactly these same three things:
+    1. read the token from the URL fragment after login and store it
+    2. send it as "Authorization: Bearer <token>" on API calls
+    3. forget it on logout
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bandook v2 — dev test page</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    button { padding: 8px 14px; margin: 4px 4px 4px 0; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 12px; overflow: auto; max-height: 400px; }
+    .err { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Bandook v2 — dev test page</h1>
+  <p id="status"></p>
+  <div>
+    <a href="/auth/strava/login"><button>Connect with Strava</button></a>
+    <button onclick="call('GET', '/api/me')">Who am I?</button>
+    <button onclick="call('GET', '/api/activities')">My activities</button>
+    <button onclick="call('POST', '/api/me/disconnect')">Disconnect Strava</button>
+    <button onclick="logout()">Log out</button>
+  </div>
+  <pre id="out">Click a button.</pre>
+
+  <script>
+    const out = document.getElementById('out');
+    const status = document.getElementById('status');
+
+    // 1. After login the backend redirects to /dev/auth/callback#token=...
+    //    Read the fragment, store the token, clean the address bar.
+    const frag = new URLSearchParams(location.hash.slice(1));
+    if (frag.get('token')) localStorage.setItem('bandook_token', frag.get('token'));
+    if (frag.get('error')) status.innerHTML = '<span class="err">Login error: ' + frag.get('error') + '</span>';
+    if (location.hash) history.replaceState(null, '', '/dev');
+
+    const showStatus = () => {
+      if (!frag.get('error')) status.textContent = localStorage.getItem('bandook_token') ? 'Logged in (token stored).' : 'Not logged in.';
+    };
+    showStatus();
+
+    // 2. Call the API with the token in the Authorization header.
+    async function call(method, path) {
+      out.textContent = 'Loading...';
+      const res = await fetch(path, {
+        method,
+        headers: { Authorization: 'Bearer ' + (localStorage.getItem('bandook_token') || '') },
+      });
+      out.textContent = res.status + '\n' + JSON.stringify(await res.json(), null, 2);
+    }
+
+    // 3. Logging out = forgetting the token. (It still exists until it
+    //    expires, but this browser no longer has it.)
+    function logout() {
+      localStorage.removeItem('bandook_token');
+      showStatus();
+      out.textContent = 'Logged out.';
+    }
+  </script>
+</body>
+</html>
