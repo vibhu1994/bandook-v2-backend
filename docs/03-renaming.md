@@ -89,6 +89,20 @@ custom domain), you change one setting instead of editing every pack.
 5. `PUT /activities/{id}` with the new name and description.
 6. Record it in `rename_log`.
 
+### 5. Which activity types get auto-renamed
+
+`user_settings.auto_rename_categories` lists the groups a user picked in
+Settings: `run`, `ride`, `walk`, `swim`, `workout`, `other` (all six by
+default). `src/sports.js` maps Strava's 50+ `sport_type` values onto those
+groups. `TrailRun` and `VirtualRun` count as runs, for example. Anything
+unlisted (Golf, a type Strava adds next year) counts as `other`.
+
+- The webhook, the hourly sweep and the "Rename all default titles" button
+  respect the choice. Sweeps check the type from the activity list first, so
+  skipped activities cost no extra Strava request.
+- A single manual Rename ignores it: you clicked, so you meant it.
+- To add a type to a group, add one line to `CATEGORY_OF` in `src/sports.js`.
+
 ## The webhook, `src/routes/webhook.js`
 
 Strava POSTs to `/webhook` whenever any connected athlete uploads, edits or

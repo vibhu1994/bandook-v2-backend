@@ -65,7 +65,7 @@ async function handleEvent(event) {
 
   // Whose event is it?
   const { rows: [user] } = await db.query(
-    `SELECT u.id, s.auto_rename
+    `SELECT u.id, s.auto_rename, s.auto_rename_categories
        FROM users u JOIN user_settings s ON s.user_id = u.id
       WHERE u.strava_athlete_id = $1 AND u.strava_refresh_token IS NOT NULL`,
     [owner_id]
@@ -95,7 +95,10 @@ async function handleEvent(event) {
     // Give Strava a moment to finish processing the upload (v1 did this too).
     await new Promise(r => setTimeout(r, 2000));
     try {
-      const result = await renameActivity(user.id, object_id, 'webhook', { onlyIfDefault: true });
+      const result = await renameActivity(user.id, object_id, 'webhook', {
+        onlyIfDefault: true,
+        onlyCategories: user.auto_rename_categories,
+      });
       if (!result.renamed) console.log(`[WEBHOOK] skipped activity ${object_id}: ${result.reason}`);
     } catch (err) {
       // 404 = an "Only You" activity Bandook isn't allowed to see, or a fake

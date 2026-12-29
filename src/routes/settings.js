@@ -8,6 +8,7 @@ const db = require('../db');
 const { requireAuth } = require('../auth');
 const { HttpError } = require('../errors');
 const { pickQuote, buildDescriptionBlock, descriptionTextFor } = require('../renamer');
+const { CATEGORIES } = require('../sports');
 
 const { limit, MINUTE } = require('../rateLimit');
 
@@ -16,7 +17,7 @@ const MAX_DESCRIPTION_LENGTH = 500;
 
 async function loadSettings(userId) {
   const { rows: [s] } = await db.query(
-    `SELECT auto_rename, custom_description, max_title_length, description_mode,
+    `SELECT auto_rename, custom_description, max_title_length, description_mode, auto_rename_categories,
             ARRAY(SELECT pack_id FROM user_packs WHERE user_id = $1 ORDER BY pack_id) AS pack_ids
        FROM user_settings WHERE user_id = $1`,
     [userId]
@@ -32,7 +33,7 @@ router.get('/api/settings', requireAuth, async (req, res) => {
 // Validation lives HERE, on the server, even though the frontend will also
 // check: anyone can send requests to the API directly, skipping the frontend.
 router.put('/api/settings', requireAuth, async (req, res) => {
-  const { auto_rename, custom_description, max_title_length, description_mode } = req.body;
+  const { auto_rename, custom_description, max_title_length, description_mode, auto_rename_categories } = req.body;
   const updates = {};
 
   if (auto_rename !== undefined) {
@@ -61,6 +62,16 @@ router.put('/api/settings', requireAuth, async (req, res) => {
       throw new HttpError(400, 'description_mode must be full, credit or none');
     }
     updates.description_mode = description_mode;
+  }
+
+  if (auto_rename_categories !== undefined) {
+    const valid = Array.isArray(auto_rename_categories)
+      && auto_rename_categories.length > 0
+      && auto_rename_categories.every(c => CATEGORIES.includes(c));
+    if (!valid) {
+      throw new HttpError(400, 'Choose at least one activity type (to stop all automatic renames, switch auto-rename off)');
+    }
+    updates.auto_rename_categories = [...new Set(auto_rename_categories)];
   }
 
   const columns = Object.keys(updates);

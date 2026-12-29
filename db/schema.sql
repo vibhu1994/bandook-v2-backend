@@ -223,3 +223,10 @@ ALTER TABLE rename_log ADD COLUMN IF NOT EXISTS description_block TEXT;
 --   none   = don't touch the description at all, only the title
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS description_mode TEXT NOT NULL DEFAULT 'full'
     CHECK (description_mode IN ('full', 'credit', 'none'));
+
+-- Which kinds of activity get renamed AUTOMATICALLY (webhook, sweeps).
+-- Groups are defined in src/sports.js. Default: all of them. Manual
+-- "Rename" on a single activity ignores this.
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS auto_rename_categories TEXT[] NOT NULL
+    DEFAULT ARRAY['run', 'ride', 'walk', 'swim', 'workout', 'other']
+    CHECK (auto_rename_categories <@ ARRAY['run', 'ride', 'walk', 'swim', 'workout', 'other']);

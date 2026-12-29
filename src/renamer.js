@@ -11,6 +11,7 @@ const config = require('./config');
 const strava = require('./strava');
 const { getAccessToken } = require('./tokens');
 const { HttpError } = require('./errors');
+const { categoryOf } = require('./sports');
 
 // ---------------------------------------------------------------------
 // 1. Which activities count as "still has Strava's boring default name"?
@@ -142,7 +143,11 @@ function mergeDescription(existing, previousBlock, newBlock) {
 // ---------------------------------------------------------------------
 // 4. Renaming one activity
 // ---------------------------------------------------------------------
-async function renameActivity(userId, activityId, trigger, { onlyIfDefault = false } = {}) {
+// Options for automatic renames:
+//   onlyIfDefault  : skip activities that already have a custom title
+//   onlyCategories : skip activity types the user didn't choose (e.g. only
+//                    ['run']); undefined = any type
+async function renameActivity(userId, activityId, trigger, { onlyIfDefault = false, onlyCategories } = {}) {
   const token = await getAccessToken(userId);
 
   // Fetch the activity first: we need its current name and description.
@@ -154,6 +159,9 @@ async function renameActivity(userId, activityId, trigger, { onlyIfDefault = fal
   // duplicate event does nothing.
   if (onlyIfDefault && !isDefaultName(activity.name)) {
     return { renamed: false, activityId, reason: `already has a custom name ("${activity.name}")` };
+  }
+  if (onlyCategories && !onlyCategories.includes(categoryOf(activity))) {
+    return { renamed: false, activityId, reason: `${activity.sport_type} isn't one of the activity types chosen for auto-rename` };
   }
 
   const { rows: [settings] } = await db.query(
@@ -204,15 +212,21 @@ async function renameActivity(userId, activityId, trigger, { onlyIfDefault = fal
 // One user: look at activities from the last `sinceHours` hours and rename
 // the ones that still have default names.
 async function sweepUser(userId, trigger, { sinceHours = 48 } = {}) {
+  const { rows: [s] } = await db.query(
+    'SELECT auto_rename_categories FROM user_settings WHERE user_id = $1', [userId]
+  );
+  const categories = s.auto_rename_categories;
   const token = await getAccessToken(userId);
   const after = Math.floor(Date.now() / 1000) - sinceHours * 3600;
   const activities = await strava.api(token, 'GET', '/athlete/activities', { query: { after, per_page: 30 } });
 
   const results = [];
   for (const a of activities) {           // one at a time: gentle on the rate limit
-    if (!isDefaultName(a.name)) continue;
+    // Check name and type from the list first, so skipped activities cost
+    // no extra Strava request.
+    if (!isDefaultName(a.name) || !categories.includes(categoryOf(a))) continue;
     try {
-      results.push(await renameActivity(userId, a.id, trigger, { onlyIfDefault: true }));
+      results.push(await renameActivity(userId, a.id, trigger, { onlyIfDefault: true, onlyCategories: categories }));
     } catch (err) {
       results.push({ renamed: false, activityId: a.id, reason: err.message });
     }
