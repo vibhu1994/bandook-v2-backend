@@ -74,6 +74,11 @@ replaced too.
 The description text comes from the user's `custom_description` if set,
 otherwise from the pack's own `activity_description`.
 
+**`{link}` placeholder:** anywhere in that text, `{link}` is replaced with
+the site's address (`SITE_URL`, which defaults to `FRONTEND_URL`). Example:
+`Now accepting beta testers: {link}`. If the address ever changes (say, a
+custom domain), you change one setting instead of editing every pack.
+
 ### 4. Renaming one activity
 
 `renameActivity(userId, activityId, trigger)`:

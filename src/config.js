@@ -42,6 +42,14 @@ module.exports = {
   // exists (Step 5), this defaults to a small test page served by the backend.
   FRONTEND_URL: (process.env.FRONTEND_URL || `${BACKEND_URL}/dev`).replace(/\/$/, ''),
 
+  // The public web address people should visit (the frontend). Any
+  // description text containing {link} gets this address swapped in, so
+  // moving to a new address later is one setting, not a dozen text edits.
+  // Defaults to FRONTEND_URL (minus the /dev test page path).
+  get SITE_URL() {
+    return (process.env.SITE_URL || this.FRONTEND_URL.replace(/\/dev$/, '')).replace(/\/$/, '');
+  },
+
   // From strava.com/settings/api
   STRAVA_CLIENT_ID: required('STRAVA_CLIENT_ID'),
   STRAVA_CLIENT_SECRET: required('STRAVA_CLIENT_SECRET'),
