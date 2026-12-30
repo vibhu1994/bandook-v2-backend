@@ -78,10 +78,10 @@ collapsed) and length-checked on the server:
 | Activity description | up to 500, line breaks kept |
 | Quote | 1–300 characters |
 | Source / attribution | up to 100 each, optional |
-| Year | 1900–2100, optional |
+| Year | 1850–2100, optional |
 
 When adding quotes in bulk, the error names the bad line ("Quote 7: Year
-must be between 1900 and 2100"). **Duplicates are skipped, not errors**, so
+must be between 1850 and 2100"). **Duplicates are skipped, not errors**, so
 pasting the same list twice is harmless. The response says how many were
 added and how many skipped.
 

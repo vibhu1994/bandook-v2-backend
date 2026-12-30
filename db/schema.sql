@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS quotes (
     text        TEXT NOT NULL CHECK (length(btrim(text)) > 0),  -- no empty quotes
     source      TEXT,                     -- movie / book / hero
     attribution TEXT,                     -- character or speaker (optional)
-    year        SMALLINT CHECK (year BETWEEN 1900 AND 2100),     -- optional
+    year        SMALLINT CHECK (year BETWEEN 1850 AND 2100),     -- optional
 
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -230,3 +230,10 @@ ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS description_mode TEXT NOT NUL
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS auto_rename_categories TEXT[] NOT NULL
     DEFAULT ARRAY['run', 'ride', 'walk', 'swim', 'workout', 'other']
     CHECK (auto_rename_categories <@ ARRAY['run', 'ride', 'walk', 'swim', 'workout', 'other']);
+
+-- Allow years back to 1850 (older books, early films). Changing the CREATE
+-- TABLE line above only affects brand-new databases, so existing ones get
+-- the rule swapped here: drop the old check, add the new one. Safe to repeat;
+-- re-checking ~13,000 rows at startup takes milliseconds.
+ALTER TABLE quotes DROP CONSTRAINT IF EXISTS quotes_year_check;
+ALTER TABLE quotes ADD CONSTRAINT quotes_year_check CHECK (year BETWEEN 1850 AND 2100);
