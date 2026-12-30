@@ -55,7 +55,7 @@ function main() {
 
     let year = Number.isInteger(d.year) ? d.year : null;
     if (YEAR_FIXES[source] !== undefined) year = YEAR_FIXES[source];
-    if (year !== null && (year < 1900 || year > 2100)) year = null;  // matches the DB CHECK
+    if (year !== null && (year < 1850 || year > 2100)) year = null;  // matches the DB CHECK
 
     out.push({ text, source, attribution: null, year });
   }
