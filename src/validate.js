@@ -43,7 +43,7 @@ function optionalYear(value) {
   if (value === undefined || value === null || value === '') return null;
   const year = Number(value);
   if (!Number.isInteger(year) || year < 1900 || year > 2100) {
-    throw new HttpError(400, `Year must be between 1900 and 2100 (got "${value}")`);
+    throw new HttpError(400, `Year must be between 1850 and 2100 (got "${value}")`);
   }
   return year;
 }
